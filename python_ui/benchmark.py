@@ -178,6 +178,10 @@ def benchmark_mode(
     last_output: np.ndarray | None = None
     run_count = max(1, int(runs))
 
+    # Untimed warm-up. The first CUDA call in a process also starts the CUDA runtime,
+    # and without this that cost lands on whichever GPU mode happens to run first.
+    library.process(operation_key, mode, image_array, strength)
+
     for _ in range(run_count):
         start = perf_counter()
         last_output = library.process(operation_key, mode, image_array, strength)

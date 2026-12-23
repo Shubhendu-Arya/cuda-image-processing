@@ -1,5 +1,9 @@
 # CUDA Image Studio
 
+> **Team project** by Yashvardhan Gupta, Shubhendu Arya and Abhiyuday Verma, Department of Computer Science and Engineering, MIT Manipal (April 2026).
+> This version continues the [original repository](https://github.com/yashvardhancse/pcap-cuda-image-processing-mini-project).
+> The full write-up is in the [project report](docs/CUDA_Image_Processing_IEEE_finalReport.pdf).
+
 ![Python](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white&style=for-the-badge)
 ![Tkinter](https://img.shields.io/badge/UI-Tkinter-00A3E0?logo=windows-terminal&logoColor=white&style=for-the-badge)
 ![CUDA](https://img.shields.io/badge/CUDA-Toolkit-76B900?logo=nvidia&logoColor=white&style=for-the-badge)
@@ -81,7 +85,7 @@ python -m tkinter
 Install the Python packages used by this project:
 
 ```bash
-pip install numpy pillow matplotlib
+pip install -r requirements.txt
 ```
 
 `ctypes` is part of the Python standard library, so no separate install is needed.
@@ -134,6 +138,16 @@ If you want to point the app to a custom DLL path, set:
 CUDA_IMAGE_PROCESSING_LIB
 ```
 
+### Benchmark Without the UI
+
+This runs all five operations, prints a table, and checks that the CPU and GPU outputs agree:
+
+```bash
+python python_ui/benchmark_cli.py "images/new-york-skyline_3840x2160.jpg"
+```
+
+Options: `--runs 10` for more repeats, `--strength 1` for the filter strength, and `--csv results.csv` to save the table.
+
 ## 4. How Python Connects to CUDA and Tkinter
 
 The connection is simple:
@@ -157,7 +171,7 @@ That means the measured time is end-to-end wall clock time:
 - device to host copy
 - return to Python
 
-Each mode is run multiple times and the average is reported. The same input image is used for each mode so the comparison is fair.
+Each mode gets one untimed warm-up call, then is run multiple times and the average is reported. The same input image is used for each mode so the comparison is fair.
 
 Speedup is calculated as:
 
@@ -186,6 +200,19 @@ Why optimized is faster:
 - A block loads a tile of pixels once.
 - Threads reuse nearby pixels from shared memory.
 - Less repeated work means lower memory traffic.
+
+### Results From the Report
+
+Measured on an AMD Ryzen 7 7435HS and an NVIDIA GeForce RTX 4050 Laptop GPU:
+
+| Operation | Image | CPU | CUDA Naive | CUDA Optimized | Optimized vs CPU |
+| --- | --- | --- | --- | --- | --- |
+| Sharpening | 3840 x 2160 | 775.91 ms | 41.32 ms | 11.86 ms | 65.45x |
+| Sobel Edge | 1384 x 1039 | 39.30 ms | 30.74 ms | 2.73 ms | 14.41x |
+
+**Known issue with the naive column.** These runs had no warm-up call, and naive was always the first GPU mode to run, so its average probably includes CUDA start-up time. The gap between naive and optimized is almost the same in both rows (about 28 to 29 ms) even though one image has nearly 6x more pixels, which points to a fixed cost and not to slower memory access. The benchmark now does an untimed warm-up first. The table has not been re-measured since, so do not read it as proof of how much shared memory helps.
+
+The CPU baseline is a single-threaded loop.
 
 ### Example Benchmark Output
 
@@ -318,7 +345,8 @@ This is the reason GPU processing can be extremely fast when the image is large 
 ├── python_ui/
 │   ├── main.py
 │   ├── ui.py
-│   └── benchmark.py
+│   ├── benchmark.py
+│   └── benchmark_cli.py
 ├── images/
 └── app ui screenshots python tkinter/
 ```
